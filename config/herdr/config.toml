@@ -46,3 +46,19 @@ command = "exec \"${SHELL:-sh}\""
 description = "open scratch terminal"
 width = "80%"
 height = "80%"
+
+[[keys.command]]
+key = "prefix+ctrl+p"
+type = "popup"
+command = "~/.local/bin/herdr-prj"
+description = "open project (ghq) workspace"
+width = "60%"
+height = "60%"
+
+[[keys.command]]
+key = "prefix+ctrl+w"
+type = "popup"
+command = "~/.local/bin/herdr-wt"
+description = "open or remove worktree workspace"
+width = "60%"
+height = "60%"

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# herdrのpopupから起動するプロジェクトランチャー
+# ghq管理のリポジトリをfzfで選び、開いているworkspaceがあればfocus、なければ作成する
+set -uo pipefail
+export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
+
+fail() {
+  echo "$*" >&2
+  read -rp "Press Enter to close..." _ </dev/tty
+  exit 1
+}
+
+prj_path=$(ghq list -p | fzf --prompt 'project> ' --height 100%) || exit 0
+[ -z "$prj_path" ] && exit 0
+
+prj_name="$(basename "$(dirname "$prj_path")")/$(basename "$prj_path")"
+
+ws_id=$(herdr worktree list --cwd "$prj_path" --json 2>/dev/null \
+  | jq -r --arg p "$prj_path" '.result.worktrees[] | select(.path == $p) | .open_workspace_id // empty' | head -1)
+
+if [ -n "$ws_id" ]; then
+  herdr workspace focus "$ws_id" >/dev/null || fail "failed to focus workspace: $ws_id"
+else
+  herdr workspace create --cwd "$prj_path" --label "$prj_name" --focus >/dev/null \
+    || fail "failed to create workspace: $prj_path"
+fi

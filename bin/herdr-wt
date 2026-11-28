@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# herdrのpopupから起動するworktreeランチャー
+# フォーカス中ペインのリポジトリのブランチをfzfで選び、worktreeのworkspaceをfocus/open/createする
+#
+#   herdr-wt                       ランチャーを起動
+#   herdr-wt --list <repo> [fetch] ブランチ一覧を出力（fzfのreload用）
+#   herdr-wt --remove <repo> <br>  ブランチのworktreeを確認付きで削除（fzfのctrl-d用）
+set -uo pipefail
+export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
+
+self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+
+pause() {
+  read -rp "Press Enter to continue..." _ </dev/tty
+}
+
+fail() {
+  echo "$*" >&2
+  pause
+  exit 1
+}
+
+# 指定ディレクトリが属するリポジトリのメインチェックアウトのパスを返す
+repo_root() {
+  local common
+  common=$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 1
+  common=$(realpath "$common")
+  echo "${common%/.git}"
+}
+
+list_branches() {
+  local repo=$1 fetch=${2:-}
+  if [ "$fetch" = fetch ]; then
+    git -C "$repo" fetch --quiet >/dev/null 2>&1
+  fi
+  # local + remote（origin/ を剥がして重複排除、HEAD は除外）
+  {
+    git -C "$repo" branch --format='%(refname:short)'
+    git -C "$repo" branch -r --format='%(refname:lstrip=3)' | grep -v '^HEAD$'
+  } | awk 'NF && !seen[$0]++'
+}
+
+worktree_json() {
+  local repo=$1 branch=$2
+  herdr worktree list --cwd "$repo" --json 2>/dev/null \
+    | jq -c --arg b "$branch" '.result.worktrees[] | select(.branch == $b)' | head -1
+}
+
+remove_worktree() {
+  local repo=$1 branch=$2 wt
+  wt=$(worktree_json "$repo" "$branch")
+  if [ -z "$wt" ]; then
+    echo "no worktree for branch: $branch"
+    pause
+    return
+  fi
+  if [ "$(jq -r '.is_linked_worktree' <<<"$wt")" != true ]; then
+    echo "main checkout cannot be removed: $branch"
+    pause
+    return
+  fi
+
+  local path ws_id answer
+  path=$(jq -r '.path' <<<"$wt")
+  ws_id=$(jq -r '.open_workspace_id // empty' <<<"$wt")
+
+  read -rp "Remove worktree '$branch' ($path)? [y/N] " answer </dev/tty
+  case "$answer" in
+    y | Y) ;;
+    *) return ;;
+  esac
+
+  if [ -n "$ws_id" ]; then
+    herdr worktree remove --workspace "$ws_id" >/dev/null || { echo "failed to remove worktree: $path"; pause; }
+  else
+    git -C "$repo" worktree remove "$path" || pause
+  fi
+}
+
+# フォーカス中ペインのcwdを返す（取得できなければ$PWD）
+focused_cwd() {
+  local cwd
+  cwd=$(herdr pane list 2>/dev/null \
+    | jq -r '.result.panes[] | select(.focused) | .foreground_cwd // .cwd' | head -1)
+  echo "${cwd:-$PWD}"
+}
+
+open_branch() {
+  local repo=$1 branch=$2 wt ws_id
+  wt=$(worktree_json "$repo" "$branch")
+  ws_id=$(jq -r '.open_workspace_id // empty' <<<"${wt:-null}")
+
+  # すでに開いているworkspaceがあればfocusのみ
+  if [ -n "$ws_id" ]; then
+    herdr workspace focus "$ws_id" >/dev/null || fail "failed to focus workspace: $ws_id"
+    return
+  fi
+
+  # 既存 worktree があれば open、なければ create（いずれもfocus）
+  if [ -n "$wt" ]; then
+    herdr worktree open --cwd "$repo" --branch "$branch" --focus >/dev/null \
+      || fail "failed to open worktree: $branch"
+  elif git -C "$repo" show-ref --verify --quiet "refs/heads/$branch"; then
+    herdr worktree create --cwd "$repo" --branch "$branch" --focus >/dev/null \
+      || fail "failed to create worktree: $branch"
+  elif git -C "$repo" show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+    herdr worktree create --cwd "$repo" --branch "$branch" --base "origin/$branch" --focus >/dev/null \
+      || fail "failed to create worktree: $branch"
+  else
+    herdr worktree create --cwd "$repo" --branch "$branch" --focus >/dev/null \
+      || fail "failed to create worktree: $branch"
+  fi
+}
+
+main() {
+  local repo
+  if ! repo=$(repo_root "$(focused_cwd)"); then
+    # git管理外ならリポジトリを選ばせる
+    local selected
+    selected=$(ghq list -p | fzf --prompt 'repository> ' --height 100%) || exit 0
+    [ -z "$selected" ] && exit 0
+    repo=$(repo_root "$selected") || fail "not a git repository: $selected"
+  fi
+
+  local q_repo
+  q_repo=$(printf '%q' "$repo")
+
+  # 手元のブランチ一覧ですぐに表示し、裏でfetchしてから一覧を差し替える
+  # --print-query: 1行目がクエリ、2行目が選択候補。候補なしで決定すると1行のみ → 新規ブランチ名として扱う
+  local out branch
+  out=$(
+    list_branches "$repo" | fzf \
+      --prompt "$(basename "$repo") branch> " \
+      --height 100% \
+      --print-query \
+      --header 'enter: open / ctrl-d: remove worktree' \
+      --bind "start:reload-sync($self --list $q_repo fetch)" \
+      --bind "ctrl-d:execute($self --remove $q_repo {})+reload-sync($self --list $q_repo)"
+  )
+  branch=$(sed -n 2p <<<"$out")
+  [ -z "$branch" ] && branch=$(sed -n 1p <<<"$out")
+  [ -z "$branch" ] && exit 0
+
+  open_branch "$repo" "$branch"
+}
+
+case "${1:-}" in
+  --list) list_branches "$2" "${3:-}" ;;
+  --remove) remove_worktree "$2" "$3" ;;
+  *) main ;;
+esac
