@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # herdrのpopupから起動するプロジェクトランチャー
 # ghq管理のリポジトリをfzfで選び、開いているworkspaceがあればfocus、なければ作成する
+# 候補なしでURLを入力して決定すると、ghq getでcloneしてからworkspaceを作成する
 set -uo pipefail
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
 
@@ -10,8 +11,45 @@ fail() {
   exit 1
 }
 
-prj_path=$(ghq list -p | fzf --prompt 'project> ' --height 100%) || exit 0
-[ -z "$prj_path" ] && exit 0
+# URLから host/owner/repo を返す（URLでなければ失敗）
+#   https://host/owner/repo(.git)  ssh://[user@]host[:port]/owner/repo(.git)  user@host:owner/repo(.git)
+url_to_repo_path() {
+  local url=$1 rest
+  case "$url" in
+    https://* | http://* | ssh://* | git://*)
+      rest=${url#*://}
+      rest=${rest#*@}
+      local host=${rest%%/*}
+      host=${host%%:*}
+      rest="$host/${rest#*/}"
+      ;;
+    *@*:*)
+      rest=${url#*@}
+      rest="${rest%%:*}/${rest#*:}"
+      ;;
+    *) return 1 ;;
+  esac
+  rest=${rest%/}
+  rest=${rest%.git}
+  # host/owner/repo の3要素であること
+  [[ "$rest" =~ ^[^/]+/[^/]+/[^/]+$ ]] || return 1
+  echo "$rest"
+}
+
+# --print-query: 1行目がクエリ、2行目が選択候補。候補なしで決定すると1行のみ
+out=$(ghq list -p | fzf --prompt 'project> ' --height 100% --print-query \
+  --header 'enter: open / no match + URL: clone')
+# 130: ESCなどで中断
+[ $? -eq 130 ] && exit 0
+query=$(sed -n 1p <<<"$out")
+prj_path=$(sed -n 2p <<<"$out")
+
+if [ -z "$prj_path" ]; then
+  repo_path=$(url_to_repo_path "$query") || exit 0
+  ghq get "$query" || fail "failed to clone: $query"
+  prj_path="$(ghq root)/$repo_path"
+  [ -d "$prj_path" ] || fail "cloned repository not found: $prj_path"
+fi
 
 prj_name="$(basename "$(dirname "$prj_path")")/$(basename "$prj_path")"
 
