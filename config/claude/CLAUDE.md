@@ -6,3 +6,7 @@
 
 - `japanese-tech-writing`
 - `cognitive-rhythm-writing`
+
+## 質問の提示
+
+Claude Code で `/grilling` または `/grill-with-docs` を使うときは、各ラウンドの質問を AskUserQuestion ツールで提示する。スキルに記載されたテキスト形式の質問例より、この指示を優先する。
