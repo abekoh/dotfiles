@@ -22,6 +22,7 @@ fpath=(~/.zsh.d/ $fpath)
 eval "$(sheldon source)"
 
 
-if [[ "$TERM_PROGRAM" = "ghostty" && "$HERDR_ENV" != "1" ]]; then
+# herdr-app(herdr-core)の端末もTERM_PROGRAM=ghosttyになるため、HC_TERMINAL_IDで除外する
+if [[ "$TERM_PROGRAM" = "ghostty" && "$HERDR_ENV" != "1" && -z "$HC_TERMINAL_ID" ]]; then
   herdr
 fi

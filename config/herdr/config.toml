@@ -16,7 +16,7 @@ blue = "#8aadf4"
 yellow = "#eed49f"
 
 [worktrees]
-directory = "~/.herdr/worktrees"
+directory = "~/worktrees"
 
 [ui.toast]
 delivery = "herdr"

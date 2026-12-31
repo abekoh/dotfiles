@@ -86,6 +86,17 @@ def herdr
   `ln -sf #{DOTFILES_PATH}/config/herdr/config.toml #{CONFIG_PATH}/herdr/config.toml`
 end
 
+def herdr_app
+  puts 'setup herdr-app'
+  app_path = "#{CONFIG_PATH}/herdr-app"
+  FileUtils.mkdir_p(["#{app_path}/themes", "#{app_path}/mods"])
+  `ln -sf #{DOTFILES_PATH}/config/herdr-app/keys.json #{app_path}/keys.json`
+  `ln -sf #{DOTFILES_PATH}/config/herdr-app/settings.json #{app_path}/settings.json`
+  `ln -sf #{DOTFILES_PATH}/config/herdr-app/themes/* #{app_path}/themes/`
+  # -n: 既存のリンク先ディレクトリの中にリンクを作らない
+  `ln -sfn #{DOTFILES_PATH}/config/herdr-app/mods/* #{app_path}/mods/`
+end
+
 def hunk
   puts 'setup hunk'
   FileUtils.mkdir_p("#{CONFIG_PATH}/hunk")
@@ -226,6 +237,7 @@ if __FILE__ == $PROGRAM_NAME
   starship
   zellij
   herdr
+  herdr_app
   hunk
   ghostty
   claude

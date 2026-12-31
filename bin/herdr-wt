@@ -5,10 +5,18 @@
 #   herdr-wt                       ランチャーを起動
 #   herdr-wt --list <repo> [fetch] ブランチ一覧を出力（fzfのreload用）
 #   herdr-wt --remove <repo> <br>  ブランチのworktreeを確認付きで削除（fzfのctrl-d用）
+#
+# 先頭に --app を付けると、TUI版herdrの代わりにherdr-app（GUI版）のspaceを操作する
 set -uo pipefail
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
 
 self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+
+app=
+if [ "${1:-}" = --app ]; then
+  app=1
+  shift
+fi
 
 pause() {
   read -rp "Press Enter to continue..." _ </dev/tty
@@ -40,8 +48,70 @@ list_branches() {
   } | awk 'NF && !seen[$0]++'
 }
 
+# 新しいworktreeの場所。TODDと同じく、ghqのリポジトリは <置き場所>/github.com/owner/repo/<branch> に置く
+new_worktree_path() {
+  local repo=$1 branch=$2 root name ghq_root
+  if [ -n "$app" ]; then
+    root=$(jq -r '.worktrees.directory // empty' "${HERDR_APP_HOME:-$HOME/.config/herdr-app}/settings.json" 2>/dev/null)
+  else
+    root=$(sed -n '/^\[worktrees\]/,/^\[[^w]/s/^directory *= *"\(.*\)".*/\1/p' "$HOME/.config/herdr/config.toml" 2>/dev/null)
+  fi
+  root=${root:-$HOME/worktrees}
+  root=${root/#\~/$HOME}
+  name=$(basename "$repo")
+  while IFS= read -r ghq_root; do
+    ghq_root=$(realpath "$ghq_root" 2>/dev/null) || continue
+    if [[ "$repo" == "$ghq_root"/* ]]; then
+      name=${repo#"$ghq_root"/}
+      break
+    fi
+  done < <(ghq root --all 2>/dev/null)
+  echo "$root/$name/${branch//\//-}"
+}
+
+# herdr-app用: TUI版の `herdr worktree list` と同じキーのJSONを返す
+app_worktree_json() {
+  local repo=$1 branch=$2 path
+  path=$(git -C "$repo" worktree list --porcelain \
+    | awk -v b="branch refs/heads/$branch" '/^worktree /{p=substr($0,10)} $0==b{print p; exit}')
+  [ -z "$path" ] && return
+  herdr-app ls | jq -c --arg p "$path" --arg b "$branch" --arg main "$repo" '{
+    path: $p, branch: $b, is_linked_worktree: ($p != $main),
+    open_workspace_id: (first(.spaces[] | select(.machine == null and .folder == $p) | .id) // null)
+  }'
+}
+
+# herdr-app用: worktreeがなければ作成し、spaceとして開く
+app_open_branch() {
+  local repo=$1 branch=$2 wt path ws_id
+  wt=$(app_worktree_json "$repo" "$branch")
+  ws_id=$(jq -r '.open_workspace_id // empty' <<<"${wt:-null}")
+  if [ -n "$ws_id" ]; then
+    herdr-app do space.select --id "$ws_id" >/dev/null || fail "failed to select space: $ws_id"
+    return
+  fi
+
+  path=$(jq -r '.path // empty' <<<"${wt:-null}")
+  if [ -z "$path" ]; then
+    path=$(new_worktree_path "$repo" "$branch")
+    if git -C "$repo" show-ref --verify --quiet "refs/heads/$branch"; then
+      git -C "$repo" worktree add "$path" "$branch" || fail "failed to create worktree: $branch"
+    elif git -C "$repo" show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+      git -C "$repo" worktree add --track -b "$branch" "$path" "origin/$branch" || fail "failed to create worktree: $branch"
+    else
+      git -C "$repo" worktree add -b "$branch" "$path" || fail "failed to create worktree: $branch"
+    fi
+  fi
+  # 名前を付けないと、サイドバーで元リポジトリの下にまとまる
+  herdr-app do space.new --folder "$path" >/dev/null || fail "failed to create space: $path"
+}
+
 worktree_json() {
   local repo=$1 branch=$2
+  if [ -n "$app" ]; then
+    app_worktree_json "$repo" "$branch"
+    return
+  fi
   herdr worktree list --cwd "$repo" --json 2>/dev/null \
     | jq -c --arg b "$branch" '.result.worktrees[] | select(.branch == $b)' | head -1
 }
@@ -70,7 +140,13 @@ remove_worktree() {
     *) return ;;
   esac
 
-  if [ -n "$ws_id" ]; then
+  if [ -n "$app" ]; then
+    # 未コミットの変更があればgitが拒否するので、削除できてからspaceを閉じる
+    git -C "$repo" worktree remove "$path" || { pause; return; }
+    if [ -n "$ws_id" ]; then
+      herdr-app do space.close --id "$ws_id" --confirmed true >/dev/null || { echo "failed to close space: $ws_id"; pause; }
+    fi
+  elif [ -n "$ws_id" ]; then
     herdr worktree remove --workspace "$ws_id" >/dev/null || { echo "failed to remove worktree: $path"; pause; }
   else
     git -C "$repo" worktree remove "$path" || pause
@@ -79,6 +155,11 @@ remove_worktree() {
 
 # フォーカス中ペインのcwdを返す（取得できなければ$PWD）
 focused_cwd() {
+  # herdr-appではpopupの端末がフォーカス中ペインのcwdで起動する
+  if [ -n "$app" ]; then
+    echo "$PWD"
+    return
+  fi
   local cwd
   cwd=$(herdr pane list 2>/dev/null \
     | jq -r '.result.panes[] | select(.focused) | .foreground_cwd // .cwd' | head -1)
@@ -86,7 +167,12 @@ focused_cwd() {
 }
 
 open_branch() {
-  local repo=$1 branch=$2 wt ws_id
+  if [ -n "$app" ]; then
+    app_open_branch "$1" "$2"
+    return
+  fi
+  local repo=$1 branch=$2 wt ws_id path
+  path=$(new_worktree_path "$repo" "$branch")
   wt=$(worktree_json "$repo" "$branch")
   ws_id=$(jq -r '.open_workspace_id // empty' <<<"${wt:-null}")
 
@@ -101,13 +187,13 @@ open_branch() {
     herdr worktree open --cwd "$repo" --branch "$branch" --focus >/dev/null \
       || fail "failed to open worktree: $branch"
   elif git -C "$repo" show-ref --verify --quiet "refs/heads/$branch"; then
-    herdr worktree create --cwd "$repo" --branch "$branch" --focus >/dev/null \
+    herdr worktree create --cwd "$repo" --path "$path" --branch "$branch" --focus >/dev/null \
       || fail "failed to create worktree: $branch"
   elif git -C "$repo" show-ref --verify --quiet "refs/remotes/origin/$branch"; then
-    herdr worktree create --cwd "$repo" --branch "$branch" --base "origin/$branch" --focus >/dev/null \
+    herdr worktree create --cwd "$repo" --path "$path" --branch "$branch" --base "origin/$branch" --focus >/dev/null \
       || fail "failed to create worktree: $branch"
   else
-    herdr worktree create --cwd "$repo" --branch "$branch" --focus >/dev/null \
+    herdr worktree create --cwd "$repo" --path "$path" --branch "$branch" --focus >/dev/null \
       || fail "failed to create worktree: $branch"
   fi
 }
@@ -135,7 +221,7 @@ main() {
       --print-query \
       --header 'enter: open / ctrl-d: remove worktree' \
       --bind "start:reload-sync($self --list $q_repo fetch)" \
-      --bind "ctrl-d:execute($self --remove $q_repo {})+reload-sync($self --list $q_repo)"
+      --bind "ctrl-d:execute($self ${app:+--app} --remove $q_repo {})+reload-sync($self --list $q_repo)"
   )
   branch=$(sed -n 2p <<<"$out")
   [ -z "$branch" ] && branch=$(sed -n 1p <<<"$out")

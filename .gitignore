@@ -6,3 +6,6 @@ node_modules/
 .DS_Store
 Brewfile.lock.json
 tmp/
+# herdr-appがmodごとに自動生成する
+config/herdr-app/mods/*/gpui-kit.d.ts
+config/herdr-app/mods/*/jsconfig.json
