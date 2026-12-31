@@ -144,3 +144,6 @@ trust_level = "trusted"
 
 [projects."/private/var/folders/36/_1nlh7sx6m7cjqbvy_xnzgtr0000gn/T/hcspike.atVN"]
 trust_level = "trusted"
+
+[projects."/Users/abekoh/src/github.com/abekoh/todd"]
+trust_level = "trusted"
