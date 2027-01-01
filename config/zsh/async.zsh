@@ -40,6 +40,9 @@ alias kx='kubectx'
 
 abbr clear-session
 abbr import-aliases --quiet
+# Bind zsh-abbr in the insert keymap selected by zsh-vi-mode.
+bindkey -M viins ' ' abbr-expand-and-insert
+bindkey -M viins '^ ' magic-space
 
 GIT_COMMON_PATH='$(realpath $(git rev-parse --git-common-dir) | sed -E '\''s#(\.git)?/?$##'\'')'
 
