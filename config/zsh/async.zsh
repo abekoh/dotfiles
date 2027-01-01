@@ -1,5 +1,7 @@
-export GOPATH=$(go env GOPATH)
-export GOBIN=$(go env GOBIN)
+if command -v go >/dev/null 2>&1; then
+  export GOPATH=$(go env GOPATH)
+  export GOBIN=$(go env GOBIN)
+fi
 
 # direnv
 eval "$(direnv hook zsh)"
