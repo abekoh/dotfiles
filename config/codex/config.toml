@@ -16,14 +16,6 @@ extends = ":workspace"
 [permissions.claude-compatible.workspace_roots]
 "~/obsidian" = true
 
-[sandbox_workspace_write]
-writable_roots = [
-    "/Users/abekoh/.agents/skills/agmsg/db",
-    "/Users/abekoh/.agents/skills/agmsg/teams",
-    "/Users/abekoh/.agents/skills/agmsg/run",
-    "/Users/abekoh/.agents/skills/agmsg/ext-tools",
-]
-
 [marketplaces.android-skills]
 source_type = "git"
 source = "https://github.com/android/skills.git"

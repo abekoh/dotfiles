@@ -19,6 +19,10 @@
     "main": {
       "pane_gaps": "off",
       "sidebar_button": "rail"
+    },
+    "todd": {
+      "pane_gaps": "off",
+      "sidebar_button": "rail"
     }
   }
 }
