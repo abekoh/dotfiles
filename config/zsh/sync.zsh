@@ -1,5 +1,8 @@
 # path
 export PATH=/usr/local/bin${PATH+:$PATH}
+# mise activateはasync.zshで遅延実行され、`zsh -lic claude`のような起動では実行されない。
+# その場合もhookなどの子プロセスからnodeを使えるように、shimsを通しておく
+export PATH=$HOME/.local/share/mise/shims${PATH+:$PATH}
 export PATH=$HOME/bin${PATH+:$PATH}
 export PATH=$HOME/.cargo/bin${PATH+:$PATH}
 export PATH=/usr/local/go/bin:${PATH+:$PATH}
