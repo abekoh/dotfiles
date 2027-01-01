@@ -1,5 +1,4 @@
 # shell
-brew "zellij"
 brew "herdr"
 brew "starship"
 brew "atuin"

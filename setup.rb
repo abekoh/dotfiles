@@ -71,15 +71,6 @@ def starship
   `ln -sf #{DOTFILES_PATH}/config/starship/starship.toml #{CONFIG_PATH}/starship.toml`
 end
 
-def zellij
-  puts 'setup zellij'
-  `cargo install --locked zellij` unless command_installed?('zellij')
-  FileUtils.mkdir_p("#{CONFIG_PATH}/zellij")
-  `ln -sf #{DOTFILES_PATH}/config/zellij/config.kdl #{CONFIG_PATH}/zellij/config.kdl`
-  layout_path = "#{CONFIG_PATH}/zellij/layouts"
-  `ln -sf #{DOTFILES_PATH}/config/zellij/layouts #{layout_path}` unless Dir.exist?(layout_path)
-end
-
 def herdr
   puts 'setup herdr'
   `brew install herdr` unless command_installed?('herdr')
@@ -208,8 +199,6 @@ def claude
   `ln -sf #{DOTFILES_PATH}/config/claude/CLAUDE.md #{ENV['HOME']}/.claude/CLAUDE.md`
   FileUtils.mkdir_p("#{ENV['HOME']}/.claude/skills")
   `ln -sf #{DOTFILES_PATH}/config/claude/skills/* #{ENV['HOME']}/.claude/skills/`
-  FileUtils.mkdir_p("#{CONFIG_PATH}/claude/scripts")
-  `ln -sf #{DOTFILES_PATH}/config/claude/scripts/notify.sh #{CONFIG_PATH}/claude/scripts/notify.sh`
 end
 
 def merge_codex_config(shared_config, local_config)
@@ -254,7 +243,6 @@ if __FILE__ == $PROGRAM_NAME
   aws
   git
   starship
-  zellij
   herdr
   herdr_app
   hunk

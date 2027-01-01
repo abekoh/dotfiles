@@ -56,8 +56,6 @@ brew "telnet"
 brew "tflint"
 # Text interface for Git repositories
 brew "tig"
-# Terminal multiplexer
-brew "tmux"
 # Program that allows you to count code, quickly
 brew "tokei"
 # Display directories as trees (with optional color/HTML output)
@@ -68,8 +66,6 @@ brew "watch"
 brew "wget"
 # Process YAML, JSON, XML, CSV and properties documents from the CLI
 brew "yq"
-# Pluggable terminal workspace, with terminal multiplexer as the base feature
-brew "zellij"
 # Terraform
 brew "hashicorp/tap/terraform"
 # Terraform Language Server

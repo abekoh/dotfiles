@@ -1,10 +1,5 @@
 export GOPATH=$(go env GOPATH)
 export GOBIN=$(go env GOBIN)
-# GOTOOLCHAIN is set asynchronously to avoid blocking shell startup
-() {
-  local gotoolchain=$(curl -s -L "https://go.dev/VERSION?m=text" 2>/dev/null | head -n 1)
-  [[ -n "$gotoolchain" ]] && export GOTOOLCHAIN="${gotoolchain}+auto"
-} &!
 
 # direnv
 eval "$(direnv hook zsh)"
@@ -20,19 +15,7 @@ zstyle ':completion:*' matcher-list '' 'm:{[:lower:][:upper:]}={[:upper:][:lower
 # 通常補完 -> （小文字 -> 大文字） -> （小文字 -> 大文字 + 大文字 -> 小文字）.
 zstyle ':completion:*' matcher-list '' 'm:{[:lower:]}={[:upper:]}' '+m:{[:upper:]}={[:lower:]}'
 
-[ -f $HOME/.zshrc_local ] && source $HOME/.zshrc_local
-[ -f $HOME/.fzf.zsh ] && source $HOME/.fzf.zsh
-[ -f $HOME/.ghcup/env ] && source $HOME/.ghcup/env
-[ -f $HOME/.fzf.zsh ] && source $HOME/.fzf.zsh
-[ -f $HOME/.docker/init-zsh.sh ] && source $HOME/.docker/init-zsh.sh
 command -v mise >/dev/null 2>&1 && eval "$(mise activate zsh)"
-
-# The next line updates PATH for the Google Cloud SDK.
-if [ -f '/Users/abekoh/google-cloud-sdk/path.zsh.inc' ]; then . '/Users/abekoh/google-cloud-sdk/path.zsh.inc'; fi
-
-# The next line enables shell command completion for gcloud.
-if [ -f '/Users/abekoh/google-cloud-sdk/completion.zsh.inc' ]; then . '/Users/abekoh/google-cloud-sdk/completion.zsh.inc'; fi
-
 
 alias d='docker'
 alias dc='docker compose'
@@ -52,7 +35,6 @@ alias vim='nvim'
 alias k='kubectl'
 alias ks='kubens'
 alias kx='kubectx'
-alias para='printf "%s\0" {1..5} | xargs -0 -I {} -P 5 echo {}'
 
 abbr clear-session
 abbr import-aliases --quiet

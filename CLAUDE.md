@@ -28,7 +28,7 @@ This is a dotfiles management repository that uses a Ruby script (`setup.rb`) to
 - **config/**: Contains configuration files for various tools, organized by application
   - `astronvim/`: Neovim configuration using AstroNvim framework (Lua-based)
   - `zsh/`: Zsh shell configuration with sheldon plugin manager
-  - `zellij/`: Terminal multiplexer configuration (KDL format)
+  - `herdr/`: Terminal multiplexer configuration
   - `ghostty/`: Terminal emulator configuration
   - `git/`, `aws/`, `starship/`, etc.: Tool-specific configurations
 
@@ -74,11 +74,8 @@ sheldon lock
 # Async config: config/zsh/async.zsh (deferred loading)
 ```
 
-### Zellij Configuration
-Configuration uses KDL format in `config/zellij/config.kdl`:
-- Custom keybindings (Ctrl+y for Move mode, Ctrl+e for Session mode)
-- Catppuccin Macchiato theme
-- Auto-start setup in .zshrc when using Ghostty terminal
+### Herdr Configuration
+`config/herdr/config.toml` configures the terminal multiplexer. The Zsh startup script launches Herdr in Ghostty when the shell is outside a Herdr session and outside Herdr App.
 
 ## File Modification Guidelines
 
@@ -94,5 +91,5 @@ When editing configuration files:
 - Package manager: Homebrew
 - Shell: Zsh with sheldon plugin manager
 - Editor: Neovim via AstroNvim
-- Terminal: Ghostty with Zellij multiplexer
+- Terminal: Ghostty with Herdr
 - Theme: Catppuccin Macchiato (consistent across tools)
