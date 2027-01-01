@@ -30,8 +30,14 @@
 			"Edit(.env*)",
 			"Edit(**/.ssh/**)"
 		],
-		"ask": ["Bash(chmod:*)", "Bash(sudo:*)", "Bash(rm -rf:*)"],
-		"additionalDirectories": ["~/obsidian/**", "~/workspaces/**"]
+		"ask": [
+			"Bash(sudo:*)",
+			"Bash(rm -rf:*)"
+		],
+		"additionalDirectories": [
+			"~/obsidian/**",
+			"~/workspaces/**"
+		]
 	},
 	"model": "sonnet",
 	"hooks": {
