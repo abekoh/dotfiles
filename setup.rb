@@ -5,6 +5,7 @@ require 'fileutils'
 require 'open-uri'
 require 'tempfile'
 require 'json'
+require 'open3'
 
 DOTFILES_PATH = "#{ENV['HOME']}/dotfiles"
 CONFIG_PATH = ENV['XDG_CONFIG_HOME'] || "#{ENV['HOME']}/.config"
@@ -211,12 +212,30 @@ def claude
   `ln -sf #{DOTFILES_PATH}/config/claude/scripts/notify.sh #{CONFIG_PATH}/claude/scripts/notify.sh`
 end
 
+def merge_codex_config(shared_config, local_config)
+  configs = [shared_config]
+  configs.unshift(local_config) if File.exist?(local_config) || File.symlink?(local_config)
+  merged, error, status = Open3.capture3(
+    'yq', 'eval-all', '-p', 'toml', '-o', 'toml', '. as $file ireduce ({}; . * $file)', *configs
+  )
+  raise "Could not merge Codex config: #{error.strip}" unless status.success?
+  return if File.file?(local_config) && !File.symlink?(local_config) && File.binread(local_config) == merged
+
+  Tempfile.create('.config.toml-', File.dirname(local_config)) do |file|
+    file.write(merged)
+    file.close
+    File.rename(file.path, local_config)
+  end
+rescue Errno::ENOENT => error
+  raise "Could not merge Codex config (yq with TOML output support is required): #{error.message}"
+end
+
 def codex
   puts 'setup codex'
   FileUtils.mkdir_p("#{ENV['HOME']}/.agents/skills")
   `ln -sf #{ENV['HOME']}/.claude/skills/* #{ENV['HOME']}/.agents/skills/`
   FileUtils.mkdir_p("#{ENV['HOME']}/.codex")
-  `ln -sf #{DOTFILES_PATH}/config/codex/config.toml #{ENV['HOME']}/.codex/config.toml`
+  merge_codex_config("#{DOTFILES_PATH}/config/codex/config.toml", "#{ENV['HOME']}/.codex/config.toml")
   `ln -sf #{ENV['HOME']}/.claude/CLAUDE.md #{ENV['HOME']}/.codex/AGENTS.md`
 end
 
