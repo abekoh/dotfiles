@@ -1,0 +1,135 @@
+min_version = "2026.12.23"
+
+[bootstrap.packages]
+"brew:atuin" = "latest"
+"brew:bandwhich" = "latest"
+"brew:bat" = "latest"
+"brew:bottom" = "latest"
+"brew:direnv" = "latest"
+"brew:eza" = "latest"
+"brew:fd" = "latest"
+"brew:fzf" = "latest"
+"brew:gh" = "latest"
+"brew:ghq" = "latest"
+"brew:gnu-sed" = "latest"
+"brew:golangci-lint" = "latest"
+"brew:graphviz" = "latest"
+"brew:hashicorp/tap/terraform" = "latest"
+"brew:hashicorp/tap/terraform-ls" = "latest"
+"brew:herdr" = "latest"
+"brew:htop" = "latest"
+"brew:hunk" = "latest"
+"brew:jq" = "latest"
+"brew:k1LoW/tap/git-wt" = "latest"
+"brew:navi" = "latest"
+"brew:neovim" = "latest"
+"brew:openssl@4" = "latest"
+"brew:peco" = "latest"
+"brew:plantuml" = "latest"
+"brew:protobuf" = "latest"
+"brew:ripgrep" = "latest"
+"brew:rust-analyzer" = "latest"
+"brew:sheldon" = "latest"
+"brew:sk" = "latest"
+"brew:starship" = "latest"
+"brew:tealdeer" = "latest"
+"brew:telnet" = "latest"
+"brew:terminal-notifier" = "latest"
+"brew:tflint" = "latest"
+"brew:tig" = "latest"
+"brew:tokei" = "latest"
+"brew:tree" = "latest"
+"brew:wget" = "latest"
+"brew:yq" = "latest"
+"brew:zoxide" = "latest"
+
+[dotfiles]
+"~/dotfiles" = { source = "." }
+"~/.local/bin" = { source = "bin", mode = "symlink-each" }
+"~/.zshrc" = { source = "config/zsh/.zshrc" }
+"~/.zshenv" = { source = "config/zsh/.zshenv" }
+"~/.ideavimrc" = { source = "config/ideavim/.ideavimrc" }
+"~/.aws/cli/alias" = { source = "config/aws/cli/alias" }
+"~/.claude/settings.json" = { source = "config/claude/settings.json" }
+"~/.claude/CLAUDE.md" = { source = "config/claude/CLAUDE.md" }
+"~/.codex/AGENTS.md" = { source = "config/claude/CLAUDE.md" }
+"~/.codex/config.toml/shared" = { source = "config/codex/config.toml", merge = true, permissions = "0600" }
+
+"~/.claude/skills/abekoh-writing" = { source = "config/claude/skills/abekoh-writing" }
+"~/.claude/skills/cognitive-rhythm-writing" = { source = "config/claude/skills/cognitive-rhythm-writing" }
+"~/.claude/skills/domain-modeling" = { source = "config/claude/skills/domain-modeling" }
+"~/.claude/skills/grill-with-docs" = { source = "config/claude/skills/grill-with-docs" }
+"~/.claude/skills/grilling" = { source = "config/claude/skills/grilling" }
+"~/.claude/skills/herdr" = { source = "config/claude/skills/herdr" }
+"~/.claude/skills/hunk-review" = { source = "config/claude/skills/hunk-review" }
+"~/.claude/skills/japanese-tech-writing" = { source = "config/claude/skills/japanese-tech-writing" }
+"~/.claude/skills/obsidian-save-report" = { source = "config/claude/skills/obsidian-save-report" }
+"~/.claude/skills/rikakei-writing" = { source = "config/claude/skills/rikakei-writing" }
+
+"~/.agents/skills/abekoh-writing" = { source = "config/claude/skills/abekoh-writing" }
+"~/.agents/skills/cognitive-rhythm-writing" = { source = "config/claude/skills/cognitive-rhythm-writing" }
+"~/.agents/skills/domain-modeling" = { source = "config/claude/skills/domain-modeling" }
+"~/.agents/skills/grill-with-docs" = { source = "config/claude/skills/grill-with-docs" }
+"~/.agents/skills/grilling" = { source = "config/claude/skills/grilling" }
+"~/.agents/skills/herdr" = { source = "config/claude/skills/herdr" }
+"~/.agents/skills/hunk-review" = { source = "config/claude/skills/hunk-review" }
+"~/.agents/skills/japanese-tech-writing" = { source = "config/claude/skills/japanese-tech-writing" }
+"~/.agents/skills/obsidian-save-report" = { source = "config/claude/skills/obsidian-save-report" }
+"~/.agents/skills/rikakei-writing" = { source = "config/claude/skills/rikakei-writing" }
+
+[dotfiles."nvim"]
+source = "config/astronvim"
+variants = [{ default = true, target = "{{ xdg_config_home }}/nvim" }]
+
+[dotfiles."sheldon/plugins.toml"]
+source = "config/zsh/sheldon.plugins.toml"
+variants = [{ default = true, target = "{{ xdg_config_home }}/sheldon/plugins.toml" }]
+
+[dotfiles."git/ignore"]
+source = "config/git/ignore"
+variants = [{ default = true, target = "{{ xdg_config_home }}/git/ignore" }]
+
+[dotfiles."git/config"]
+source = "config/git/config"
+variants = [{ default = true, target = "{{ xdg_config_home }}/git/config" }]
+
+[dotfiles."starship.toml"]
+source = "config/starship/starship.toml"
+variants = [{ default = true, target = "{{ xdg_config_home }}/starship.toml" }]
+
+[dotfiles."herdr/config.toml"]
+source = "config/herdr/config.toml"
+variants = [{ default = true, target = "{{ xdg_config_home }}/herdr/config.toml" }]
+
+[dotfiles."herdr-app/keys.json"]
+source = "config/herdr-app/keys.json"
+variants = [{ default = true, target = "{{ xdg_config_home }}/herdr-app/keys.json" }]
+
+[dotfiles."herdr-app/settings.json"]
+source = "config/herdr-app/settings.json"
+variants = [{ default = true, target = "{{ xdg_config_home }}/herdr-app/settings.json" }]
+
+[dotfiles."herdr-app/themes"]
+source = "config/herdr-app/themes"
+mode = "symlink-each"
+variants = [{ default = true, target = "{{ xdg_config_home }}/herdr-app/themes" }]
+
+[dotfiles."herdr-app/mods/popup-prj"]
+source = "config/herdr-app/mods/popup-prj"
+variants = [{ default = true, target = "{{ xdg_config_home }}/herdr-app/mods/popup-prj" }]
+
+[dotfiles."herdr-app/mods/popup-wt"]
+source = "config/herdr-app/mods/popup-wt"
+variants = [{ default = true, target = "{{ xdg_config_home }}/herdr-app/mods/popup-wt" }]
+
+[dotfiles."hunk/config.toml"]
+source = "config/hunk/config.toml"
+variants = [{ default = true, target = "{{ xdg_config_home }}/hunk/config.toml" }]
+
+[dotfiles."ghostty/config"]
+source = "config/ghostty/config"
+variants = [{ default = true, target = "{{ xdg_config_home }}/ghostty/config" }]
+
+[dotfiles."peco/config.json"]
+source = "config/peco/config.json"
+variants = [{ default = true, target = "{{ xdg_config_home }}/peco/config.json" }]
